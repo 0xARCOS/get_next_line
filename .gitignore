@@ -1,0 +1,7 @@
+*.swp
+*.o
+*.a
+gnl
+gnl_bonus
+a.out
+.DS_Store
