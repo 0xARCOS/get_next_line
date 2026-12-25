@@ -17,6 +17,27 @@
 
 ---
 
+## 🚂 Míralo funcionando
+
+Descarga [`docs/index.html`](docs/index.html) y ábrelo en el navegador. Un tren trae un mensaje repartido en vagones: cada
+vagón es una lectura de `BUFFER_SIZE` letras, las banderas son los saltos de línea y lo que sobra se queda en la mesa
+para la línea siguiente. Se puede cambiar el número de letras por vagón.
+
+Los datos salen de ejecutar el código de este repositorio, que no se modifica (`showcase/record.c`). Esta versión visual
+está hecha con ayuda de IA para enseñar el proyecto: **no es la entregada en 42 Madrid**.
+
+```bash
+python3 showcase/build.py
+```
+
+Si cambias la escena (`showcase/world.js`), hay que volver a empaquetarla antes (three.js 0.188.0, licencia MIT):
+
+```bash
+npm install --no-save three@0.188.0 esbuild && npx esbuild showcase/world.js --bundle --minify --format=iife --global-name=Tren --outfile=showcase/world.bundle.js
+```
+
+---
+
 ## 📦 Descripción
 
 `get_next_line(int fd)` lee desde un descriptor de archivo en bloques de `BUFFER_SIZE` bytes y va acumulando lo

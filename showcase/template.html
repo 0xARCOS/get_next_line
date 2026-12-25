@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>get_next_line: el tren de las letras</title>
+<style>
+/*FONTS*/
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#0d1640;color:#fff6e2;font:700 17px/1.4 Nunito,system-ui,sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column;height:100dvh}
+.stage{position:relative;flex:1;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+h1{position:absolute;left:max(18px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));font:400 clamp(24px,4vw,40px)/1 Lilita,sans-serif;letter-spacing:.01em;text-shadow:0 3px 0 #0d1640,0 0 18px #0d1640;pointer-events:none}
+.card{background:#fff3d6;color:#1c2660;padding:14px max(18px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));display:grid;grid-template-columns:1fr auto;gap:10px 28px;align-items:center;border-top:6px solid #ffb52e}
+.say{min-height:4.3em;max-width:62ch}
+.say b{font:400 1.32em/1.15 Lilita,sans-serif;display:block;margin-bottom:3px}
+.say mark{background:#ffcf5a;color:inherit;border-radius:5px;padding:0 5px;white-space:pre}
+.act{display:flex;gap:10px}
+button{white-space:nowrap;font:inherit;color:inherit;border:0;border-radius:12px;padding:0 18px;min-height:48px;cursor:pointer;background:#ead9b0}
+button.go{background:#d92f3a;color:#fff;font:400 20px Lilita,sans-serif;min-width:150px}
+button:focus-visible{outline:3px solid #1c2660;outline-offset:2px}
+fieldset{border:0;padding:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+legend{float:left;margin-right:4px}
+fieldset button{min-width:48px}
+fieldset button[aria-pressed=true]{background:#1c2660;color:#fff3d6}
+small{font-size:14px;color:#4a4f78;justify-self:end;text-align:right}
+@media(max-width:760px){.card{grid-template-columns:1fr;gap:9px}.act button{flex:1}small{justify-self:start;text-align:left;font-size:13px}.say{font-size:16px;min-height:5.95em}button{padding:0 12px}fieldset{gap:6px}}
+@media(max-width:360px){.say{font-size:15px;min-height:7.2em}legend{font-size:15px}button.go{min-width:0}small{font-size:12px}}
+@media(max-height:480px){.card{grid-template-columns:1fr auto;padding-top:7px;padding-bottom:7px;gap:5px 18px}.say{font-size:14px;min-height:4.4em}small{display:none}button{min-height:44px}}
+</style></head><body>
+<main class="stage"><canvas id="c" role="img" aria-label="Un tren trae letras en vagones a una estación"></canvas><h1>get_next_line</h1></main>
+<section class="card">
+<div class="say" id="say" aria-live="polite"></div>
+<div class="act"><button class="go" id="next">Siguiente</button><button id="play">Todo seguido</button></div>
+<fieldset id="sizes"><legend>Letras por vagón</legend></fieldset>
+<small>Ejecución real grabada. Escena hecha con ayuda de IA: no es la versión entregada en 42 Madrid.</small>
+</section>
+<script>/*WORLD*/</script>
+<script>
+const DATA=/*DATA*/[];
+const $=i=>document.getElementById(i),stage=document.querySelector('.stage'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc=s=>s.replace(/\n/g,'⚑').replace(/[&<]/g,c=>({'&':'&amp;','<':'&lt;'}[c])),m=s=>`<mark>${esc(s)}</mark>`;
+let W,at=-1,t=-1.4,goal=-1.4,auto=false,last=0,clock=0,said='';
+const A={get t(){return t},get at(){return at},get busy(){return t<goal},size:7,manual:false,load,next,frame:draw,get W(){return W}};window.tren=A;
+function text(){const P=W.P,e=P.ev[at];
+ if(at<0)return `<b>Llega un mensaje en tren</b>En cada vagón caben ${P.size} letras, así que las palabras vienen cortadas. Pulsa «Siguiente» para descargarlo.`;
+ if(at>=P.ev.length)return `<b>Mensaje completo</b>${P.wagons} vagones, ${P.lines.length} frases y ni una letra perdida. Cambia las letras por vagón: el mensaje sale igual.`;
+ if(e.kind==='read')return `<b>Vagón ${e.wagon+1} de ${P.wagons}</b>Trae ${m(e.text)} y se junta con lo que ya había en la mesa.${e.text.includes('\n')?' La bandera avisa: aquí acaba una frase.':''}`;
+ if(e.kind==='end')return `<b>No quedan vagones</b>Lo que hay en la mesa es la última frase.`;
+ return `<b>Frase lista</b>${m(e.text.trim())} sube al panel. ${e.keep?`Sobra ${m(e.keep)}: se guarda para empezar la siguiente.`:'No sobra ninguna letra.'}`}
+function say(){const h=text();if(h!==said){said=h;$('say').innerHTML=h}$('next').textContent=at>=W.P.ev.length?'Otra vez':'Siguiente';$('play').textContent=auto?'Pausa':'Todo seguido'}
+function next(){const n=W.P.ev.length;if(at>=n){at=-1;t=-1.4;goal=-.15;say();return}if(t<goal)t=Math.max(t,goal);at++;goal=at>=n?n+.0:at+1;if(at<n&&t<at)t=Math.max(t,at-.15);say()}
+function load(size){A.size=size;W.load(DATA.find(d=>d.size===size));at=-1;t=-1.4;goal=-.15;for(const b of $('sizes').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.n==size);said='';say()}
+function shot(){const wide=Math.max(W.tw,W.bw)+3,a=W.w/W.h,k=Math.tan(20*Math.PI/180),d=Math.max(wide/2/k/a,19.5/2/k)+7;return {eye:[Math.sin(clock*.12)*2.2,13+d*.02,d],to:[0,7.6,0],fov:40}}
+function draw(){W.frame(t,shot(),{time:clock})}
+function size(){const r=stage.getBoundingClientRect();W.size(Math.max(1,r.width),Math.max(1,r.height),Math.min(devicePixelRatio||1,2));draw()}
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);if(document.hidden||now-last<15)return;last=now;if(A.manual)return;
+ if(!calm)clock+=dt;if(t<goal)t=Math.min(goal,t+dt/(auto?1.25:1.7));else if(auto){if(at>=W.P.ev.length){auto=false;say()}else next()}draw()}
+$('next').onclick=()=>{auto=false;next()};$('play').onclick=()=>{auto=!auto;if(auto&&at>=W.P.ev.length){at=-1;t=-1.4;goal=-.15}say()};
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'){auto=false;next()}});
+document.fonts.load('40px Lilita').then(()=>{try{W=Tren.world($('c'),{w:300,h:300,dpr:1})}catch(e){$('say').textContent='Este navegador no puede mostrar la escena 3D (necesita WebGL).';return}
+ for(const d of DATA){const b=document.createElement('button');b.textContent=d.size;b.dataset.n=d.size;b.setAttribute('aria-label',d.size+' letras por vagón');b.onclick=()=>{auto=false;load(d.size)};$('sizes').append(b)}
+ load(7);size();new ResizeObserver(size).observe(stage);A.ready=true;requestAnimationFrame(loop)});
+</script></body></html>
